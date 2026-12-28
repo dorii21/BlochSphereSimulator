@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf0f4">
+  <title>Bloch-gömb szimulátor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="page-header">
+      <div>
+        <p class="description">EGYBITES KVANTUMSZIMULÁTOR</p>
+        <h1>Bloch-gömb</h1>
+      </div>
+      <p class="header-help">Válassz állapotot, majd alkalmazz rá egymás után kapukat.</p>
+    </header>
+
+    <aside class="sidebar">
+      <section class="section">
+        <div class="section-heading">
+          <h2 id="states-heading">Állapotok</h2>
+          <span id="state-count" class="count-badge">1 állapot</span>
+        </div>
+        <div id="state-list" class="state-list"></div>
+        <form id="new-state-form" class="state-form">
+          <h3>Új kezdőállapot</h3>
+          <label>
+            Név <span class="optional">(nem kötelező)</span>
+            <input id="state-name" type="text" maxlength="24" placeholder="pl. Szuperpozíció">
+          </label>
+          <div class="angle-fields">
+            <label>
+              θ polárszög (°)
+              <input id="state-theta" type="number" min="0" max="180" step="any" value="90" required>
+            </label>
+            <label>
+              φ azimutszög (°)
+              <input id="state-phi" type="number" step="any" value="0" required>
+            </label>
+          </div>
+          <p class="field-hint">|ψ⟩ = cos(θ/2)|0⟩ + e<sup>iφ</sup>sin(θ/2)|1⟩</p>
+          <button class="button button-primary button-full" type="submit">Állapot hozzáadása</button>
+        </form>
+      </section>
+
+      <section class="section">
+        <div class="section-heading">
+          <h2 id="gates-heading">Kapuk</h2>
+          <span class="section-hint">Kattints egy kapura</span>
+        </div>
+        <div class="gate-group">
+          <h3>Alapkapuk</h3>
+          <div class="gate-grid">
+            <button class="gate-button" data-gate="I" title="Identitás: nem változtat az állapoton"><strong>I</strong><span>Identitás</span></button>
+            <button class="gate-button" data-gate="H" title="Hadamard"><strong>H</strong><span>Hadamard</span></button>
+            <button class="gate-button" data-gate="X" title="Pauli-X"><strong>X</strong><span>Pauli-X</span></button>
+            <button class="gate-button" data-gate="Y" title="Pauli-Y"><strong>Y</strong><span>Pauli-Y</span></button>
+            <button class="gate-button" data-gate="Z" title="Pauli-Z"><strong>Z</strong><span>Pauli-Z</span></button>
+          </div>
+        </div>
+        <div class="gate-group">
+          <h3>Fáziskapuk</h3>
+          <div class="gate-grid gate-grid-four">
+            <button class="gate-button" data-gate="S" title="S fáziskapu: π/2"><strong>S</strong><span>π/2</span></button>
+            <button class="gate-button" data-gate="T" title="T fáziskapu: π/4"><strong>T</strong><span>π/4</span></button>
+          </div>
+        </div>
+        <div class="gate-group">
+          <h3>Forgatás és tetszőleges fázis</h3>
+          <div class="rotation-control">
+            <label for="rotation-angle">Szög a P és a forgatási kapukhoz (°)</label>
+            <input id="rotation-angle" type="number" value="90" step="any">
+          </div>
+          <div class="gate-grid gate-grid-four">
+            <button class="gate-button" data-gate="P" title="Tetszőleges fáziskapu a megadott szöggel"><strong>P(φ)</strong><span>Fázis</span></button>
+            <button class="gate-button" data-gate="Rx"><strong>R<sub>x</sub></strong><span>X tengely</span></button>
+            <button class="gate-button" data-gate="Ry"><strong>R<sub>y</sub></strong><span>Y tengely</span></button>
+            <button class="gate-button" data-gate="Rz"><strong>R<sub>z</sub></strong><span>Z tengely</span></button>
+          </div>
+        </div>
+        <label class="apply-all">
+          <input id="apply-all" type="checkbox">
+          <span>Alkalmazás minden állapotra</span>
+        </label>
+      </section>
+
+      <section class="section sequence-section">
+        <div class="section-heading">
+          <h2 id="sequence-heading">Kapusorozat</h2>
+          <button id="undo-button" class="button button-secondary" type="button" title="Utolsó kapu visszavonása">Visszavonás</button>
+        </div>
+        <div id="sequence-list" class="sequence-list" aria-live="polite"></div>
+        <div class="sequence-actions">
+          <button id="reset-button" class="button button-secondary" type="button">Kezdőállapot visszaállítása</button>
+          <button id="clear-button" class="button button-quiet" type="button">Minden törlése</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <div class="visualization">
+        <div id="view"></div>
+        <div class="view-legend"><span class="legend-dot"></span> Állapotvektorok</div>
+        <button id="camera-reset" class="camera-button" type="button">Nézet visszaállítása</button>
+      </div>
+      <section class="readout">
+        <div class="readout-title">
+          <span class="readout-indicator"></span>
+          <div>
+            <p class="description">KIVÁLASZTOTT ÁLLAPOT</p>
+            <h2 id="active-state-name">|0⟩ Alapállapot</h2>
+          </div>
+        </div>
+        <div class="readout-values">
+          <div class="readout-value"><span class="value-label">POLÁRSZÖG θ</span><strong id="value-theta">0°</strong></div>
+          <div class="readout-value"><span class="value-label">AZIMUTSZÖG φ</span><strong id="value-phi">0°</strong></div>
+          <div class="readout-value probability-value"><span class="value-label">MÉRÉSI VALÓSZÍNŰSÉGEK</span><strong id="value-probability">P(|0⟩)=100% · P(|1⟩)=0%</strong></div>
+        </div>
+      </section>
+      <p class="bottom-note">Tiszta, egyqubites állapotok. A globális fázis nem látható a Bloch-gömbön.</p>
+    </section>
+  </main>
+  <script src="lib/three.min.js"></script>
+  <script src="lib/OrbitControls.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
